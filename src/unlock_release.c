@@ -722,10 +722,24 @@ EFI_STATUS GuUnlockPreflight(EFI_SYSTEM_TABLE *t,EFI_HANDLE self,EFI_HANDLE pci)
                 (Plan.config[1]&4?EFI_PCI_IO_ATTRIBUTE_BUS_MASTER:0);
   UINT64 allowed_attrs=decode|EFI_PCI_IO_ATTRIBUTE_IO;
   UINT64 checked_attrs=Plan.attributes&(EFI_PCI_IO_ATTRIBUTE_IO|EFI_PCI_IO_ATTRIBUTE_MEMORY|EFI_PCI_IO_ATTRIBUTE_BUS_MASTER);
+ 
+
   if(s==EFI_SUCCESS&&checked_attrs!=decode&&checked_attrs!=allowed_attrs) {
-    GuLog("Preflight failed at decode check: attrs=%#llx decode=%#llx\n", (unsigned long long)Plan.attributes, (unsigned long long)decode);
-    s=EFI_NOT_READY;
+    UINT64 hw_mem_bm = EFI_PCI_IO_ATTRIBUTE_MEMORY | EFI_PCI_IO_ATTRIBUTE_BUS_MASTER;
+    if ((decode & hw_mem_bm) == hw_mem_bm &&
+        (((checked_attrs | EFI_PCI_IO_ATTRIBUTE_BUS_MASTER) == decode) ||
+         (Plan.headless && checked_attrs == 0))) {
+      GuLog("Preflight decode check relaxed for AMI/Hasee BIOS quirk: attrs=%#llx decode=%#llx\n",
+            (unsigned long long)Plan.attributes, (unsigned long long)decode);
+    } else {
+      GuLog("Preflight failed at decode check: attrs=%#llx decode=%#llx\n", (unsigned long long)Plan.attributes, (unsigned long long)decode);
+      s=EFI_NOT_READY;
+    }
   }
+
+
+
+  
   if(s==EFI_SUCCESS) { s=Snapshot(&Original); if(s!=EFI_SUCCESS) GuLog("Preflight failed at Snapshot(): %#llx\n", (unsigned long long)s); }
   if(s==EFI_SUCCESS) { s=Consumers(); if(s!=EFI_SUCCESS) GuLog("Preflight failed at Consumers(): %#llx\n", (unsigned long long)s); }
   if(s==EFI_SUCCESS) {
