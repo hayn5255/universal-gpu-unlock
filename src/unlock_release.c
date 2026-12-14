@@ -731,6 +731,7 @@ EFI_STATUS GuUnlockPreflight(EFI_SYSTEM_TABLE *t,EFI_HANDLE self,EFI_HANDLE pci)
          (Plan.headless && checked_attrs == 0))) {
       GuLog("Preflight decode check relaxed for AMI/Hasee BIOS quirk: attrs=%#llx decode=%#llx\n",
             (unsigned long long)Plan.attributes, (unsigned long long)decode);
+      Plan.attributes |= decode;
     } else {
       GuLog("Preflight failed at decode check: attrs=%#llx decode=%#llx\n", (unsigned long long)Plan.attributes, (unsigned long long)decode);
       s=EFI_NOT_READY;
