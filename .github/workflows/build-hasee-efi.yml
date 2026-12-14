@@ -1,0 +1,27 @@
+name: Build Hasee Patched EFI (Official MSVC)
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'src/unlock_release.c'
+      - '.github/workflows/build-hasee-efi.yml'
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build BOOTX64.EFI and AdaUnlockDxe.efi (Official MSVC)
+        shell: pwsh
+        run: |
+          powershell -ExecutionPolicy Bypass -File src\Build-Experimental-MSVC.ps1
+          powershell -ExecutionPolicy Bypass -File src\Build-Dxe-Driver.ps1
+          New-Item -ItemType Directory -Force -Path dist | Out-Null
+          Copy-Item src\build\AD102-EXPERIMENTAL.EFI dist\BOOTX64.EFI
+          Copy-Item src\build_dxe\AdaUnlockDxe.efi dist\AdaUnlockDxe.efi
+      - name: Upload EFI Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: hasee-msvc-efi
+          path: dist/*.efi
